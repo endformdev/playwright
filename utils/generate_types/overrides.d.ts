@@ -251,6 +251,7 @@ export interface WebSocketRoute {
 export interface Screencast {
   start(options?: {
     onFrame?: (frame: { data: Buffer, timestamp: number, viewportWidth: number, viewportHeight: number }) => Promise<any>|any;
+    onAction?: (action: { title: string, timestamp: number, point?: { x: number, y: number }, box?: { x: number, y: number, width: number, height: number } }) => any;
     path?: string;
     size?: {
       width: number;

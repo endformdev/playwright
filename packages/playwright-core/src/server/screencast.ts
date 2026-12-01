@@ -29,6 +29,7 @@ export type ScreencastClient = {
   onFrame: (frame: types.ScreencastFrame) => Promise<void> | void;
   gracefulClose?: () => Promise<void> | void;
   dispose: () => void;
+  onAction?: (action: types.ScreencastAction) => void;
   size?: types.Size;
   quality?: number;
   fps?: number;
@@ -188,17 +189,28 @@ export class Screencast implements InstrumentationListener {
   }
 
   async onBeforeInputAction(progress: Progress, sdkObject: SdkObject, point?: types.Point, box?: types.Rect): Promise<void> {
-    if (!this._actions)
-      return;
-
     const page = sdkObject.attribution.page;
     if (page !== this.page)
       return;
 
-    if (!box && this._actions.style?.highlight && (sdkObject instanceof ElementHandle))
+    const actionListeners = [...this._clients.keys()].filter(client => client.onAction);
+    if (!this._actions && !actionListeners.length)
+      return;
+
+    const needsBox = actionListeners.length || this._actions?.style?.highlight;
+    if (!box && needsBox && (sdkObject instanceof ElementHandle))
       box = await sdkObject.boundingBox(nullProgress) || undefined;
 
     const actionTitle = renderFullTitleForCall(progress.metadata, this.page.browserContext._browser.sdkLanguage());
+    if (actionListeners.length) {
+      const action: types.ScreencastAction = { title: actionTitle, timestamp: Date.now(), point, box };
+      for (const client of actionListeners)
+        client.onAction!(action);
+    }
+
+    if (!this._actions)
+      return;
+
     const cursor = this._actions?.cursor ?? 'pointer';
     const lastCursorPoint = this._cursorPoint;
     if (point && cursor !== 'none')

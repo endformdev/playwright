@@ -18959,7 +18959,9 @@ export interface Screencast {
    * Starts the screencast. When [`path`](https://playwright.dev/docs/api/class-screencast#screencast-start-option-path)
    * is provided, it saves video recording to the specified file. When
    * [`onFrame`](https://playwright.dev/docs/api/class-screencast#screencast-start-option-on-frame) is provided,
-   * delivers JPEG-encoded frames to the callback. Both can be used together.
+   * delivers JPEG-encoded frames to the callback. When
+   * [`onAction`](https://playwright.dev/docs/api/class-screencast#screencast-start-option-on-action) is provided,
+   * delivers each input action to the callback. All of them can be used together.
    *
    * **Usage**
    *
@@ -18986,6 +18988,7 @@ export interface Screencast {
    */
   start(options?: {
     onFrame?: (frame: { data: Buffer, timestamp: number, viewportWidth: number, viewportHeight: number }) => Promise<any>|any;
+    onAction?: (action: { title: string, timestamp: number, point?: { x: number, y: number }, box?: { x: number, y: number, width: number, height: number } }) => any;
     path?: string;
     size?: {
       width: number;
