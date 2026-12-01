@@ -344,6 +344,25 @@ test('SC-040 onAction reports fill target box without a point', async ({ browser
   await context.close();
 });
 
+test('SC-042 onAction reports fill target box in iframe relative to the main frame', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.setContent(`<div style="height: 200px"></div><iframe style="margin-left: 100px; border: 0" srcdoc="<input>"></iframe>`);
+  const input = page.frameLocator('iframe').locator('input');
+  const inputBox = (await input.boundingBox())!;
+
+  const actions: { box?: { x: number, y: number } }[] = [];
+  await page.screencast.start({ onAction: action => actions.push(action) });
+  await input.fill('some value');
+  await page.screencast.stop();
+
+  expect(actions).toHaveLength(1);
+  expect(actions[0].box!.x).toBeCloseTo(inputBox.x, 0);
+  expect(actions[0].box!.y).toBeCloseTo(inputBox.y, 0);
+
+  await context.close();
+});
+
 test('SC-041 onAction is not called after stop', async ({ browser, server }) => {
   const context = await browser.newContext();
   const page = await context.newPage();

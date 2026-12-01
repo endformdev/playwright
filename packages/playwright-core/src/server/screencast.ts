@@ -198,7 +198,10 @@ export class Screencast implements InstrumentationListener {
       return;
 
     const needsBox = actionListeners.length || this._actions?.style?.highlight;
-    if (!box && needsBox && (sdkObject instanceof ElementHandle))
+    // The box from fill, press and similar actions is relative to the element's own frame.
+    // Measure elements in child frames again to get main frame viewport coordinates.
+    const isChildFrameElement = (sdkObject instanceof ElementHandle) && sdkObject._frame !== this.page.mainFrame();
+    if ((!box || isChildFrameElement) && needsBox && (sdkObject instanceof ElementHandle))
       box = await sdkObject.boundingBox(nullProgress) || undefined;
 
     const actionTitle = renderFullTitleForCall(progress.metadata, this.page.browserContext._browser.sdkLanguage());

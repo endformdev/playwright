@@ -4612,6 +4612,7 @@ subsystem, add a row to the Subsystems table. Then update this file:
 | `SC-039` | `library/screencast.spec.ts` | onAction reports click point and target box |
 | `SC-040` | `library/screencast.spec.ts` | onAction reports fill target box without a point |
 | `SC-041` | `library/screencast.spec.ts` | onAction is not called after stop |
+| `SC-042` | `library/screencast.spec.ts` | onAction reports fill target box in iframe relative to the main frame |
 
 ### SE — Selectors
 
