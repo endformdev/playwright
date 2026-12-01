@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-import type { HeadersArray, Point } from '@isomorphic/types';
+import type { HeadersArray, Point, Rect } from '@isomorphic/types';
 import type { ElementHandle } from './dom';
 export type { HeadersArray, Point, Quad, Rect, Size, DeviceDescriptor, Devices } from '@isomorphic/types';
 import type * as channels from './channels';
@@ -50,6 +50,13 @@ export type ScreencastFrame = {
   frameSwapWallTime: number,
   viewportWidth: number,
   viewportHeight: number,
+};
+
+export type ScreencastAction = {
+  title: string,
+  timestamp: number,
+  point?: Point,
+  box?: Rect,
 };
 
 export type Geolocation = {

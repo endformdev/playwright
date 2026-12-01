@@ -3984,6 +3984,7 @@ export interface PageEventTarget {
   _dispatchEvent(event: 'locatorHandlerTriggered', params?: PageLocatorHandlerTriggeredEvent): void;
   _dispatchEvent(event: 'route', params?: PageRouteEvent): void;
   _dispatchEvent(event: 'screencastFrame', params?: PageScreencastFrameEvent): void;
+  _dispatchEvent(event: 'screencastAction', params?: PageScreencastActionEvent): void;
   _dispatchEvent(event: 'webSocketRoute', params?: PageWebSocketRouteEvent): void;
   _dispatchEvent(event: 'webSocket', params?: PageWebSocketEvent): void;
   _dispatchEvent(event: 'worker', params?: PageWorkerEvent): void;
@@ -4088,6 +4089,12 @@ export type PageScreencastFrameEvent = {
   timestamp: number,
   viewportWidth: number,
   viewportHeight: number,
+};
+export type PageScreencastActionEvent = {
+  title: string,
+  timestamp: number,
+  point?: Point,
+  box?: Rect,
 };
 export type PageWebSocketRouteEvent = {
   webSocketRoute: WebSocketRouteChannel,
@@ -4638,6 +4645,7 @@ export type PageScreencastStartParams = {
   quality?: number,
   fps?: number,
   sendFrames?: boolean,
+  sendActions?: boolean,
   record?: boolean,
 };
 export type PageScreencastStartOptions = {
@@ -4648,6 +4656,7 @@ export type PageScreencastStartOptions = {
   quality?: number,
   fps?: number,
   sendFrames?: boolean,
+  sendActions?: boolean,
   record?: boolean,
 };
 export type PageScreencastStartResult = {
@@ -4734,6 +4743,7 @@ export interface PageEvents {
   'locatorHandlerTriggered': PageLocatorHandlerTriggeredEvent;
   'route': PageRouteEvent;
   'screencastFrame': PageScreencastFrameEvent;
+  'screencastAction': PageScreencastActionEvent;
   'webSocketRoute': PageWebSocketRouteEvent;
   'webSocket': PageWebSocketEvent;
   'worker': PageWorkerEvent;

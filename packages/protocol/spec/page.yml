@@ -627,6 +627,7 @@ Page:
         quality: int?
         fps: int?
         sendFrames: boolean?
+        sendActions: boolean?
         record: boolean?
       returns:
         artifact: Artifact?
@@ -773,6 +774,13 @@ Page:
         timestamp: float
         viewportWidth: int
         viewportHeight: int
+
+    screencastAction:
+      parameters:
+        title: string
+        timestamp: float
+        point: Point?
+        box: Rect?
 
     webSocketRoute:
       parameters:

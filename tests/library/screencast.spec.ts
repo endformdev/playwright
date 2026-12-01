@@ -295,6 +295,88 @@ test('SC-015 start dispose stops recording', async ({ browser }, testInfo) => {
   await context.close();
 });
 
+test('SC-039 onAction reports click point and target box', async ({ browser, server }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(server.PREFIX + '/input/button.html');
+  const buttonBox = (await page.locator('button').boundingBox())!;
+
+  const actions: { title: string, timestamp: number, point?: { x: number, y: number }, box?: { x: number, y: number, width: number, height: number } }[] = [];
+  await page.screencast.start({ onAction: action => actions.push(action) });
+  const before = Date.now();
+  await page.locator('button').click();
+  const after = Date.now();
+  await page.screencast.stop();
+
+  expect(actions).toHaveLength(1);
+  const [action] = actions;
+  expect(action.title).toMatch(/click/i);
+  expect(action.timestamp).toBeGreaterThanOrEqual(before);
+  expect(action.timestamp).toBeLessThanOrEqual(after);
+  // Firefox rounds the click point.
+  expect(Math.abs(action.point!.x - (buttonBox.x + buttonBox.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(action.point!.y - (buttonBox.y + buttonBox.height / 2))).toBeLessThanOrEqual(1);
+  expect(action.box!.x).toBeCloseTo(buttonBox.x, 0);
+  expect(action.box!.y).toBeCloseTo(buttonBox.y, 0);
+  expect(action.box!.width).toBeCloseTo(buttonBox.width, 0);
+  expect(action.box!.height).toBeCloseTo(buttonBox.height, 0);
+
+  await context.close();
+});
+
+test('SC-040 onAction reports fill target box without a point', async ({ browser, server }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(server.PREFIX + '/input/textarea.html');
+  const textareaBox = (await page.locator('textarea').boundingBox())!;
+
+  const actions: { title: string, point?: { x: number, y: number }, box?: { x: number, y: number, width: number, height: number } }[] = [];
+  await page.screencast.start({ onAction: action => actions.push(action) });
+  await page.locator('textarea').fill('some value');
+  await page.screencast.stop();
+
+  expect(actions).toHaveLength(1);
+  expect(actions[0].title).toMatch(/fill/i);
+  expect(actions[0].point).toBeUndefined();
+  expect(actions[0].box!.x).toBeCloseTo(textareaBox.x, 0);
+  expect(actions[0].box!.y).toBeCloseTo(textareaBox.y, 0);
+
+  await context.close();
+});
+
+test('SC-042 onAction reports fill target box in iframe relative to the main frame', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.setContent(`<div style="height: 200px"></div><iframe style="margin-left: 100px; border: 0" srcdoc="<input>"></iframe>`);
+  const input = page.frameLocator('iframe').locator('input');
+  const inputBox = (await input.boundingBox())!;
+
+  const actions: { box?: { x: number, y: number } }[] = [];
+  await page.screencast.start({ onAction: action => actions.push(action) });
+  await input.fill('some value');
+  await page.screencast.stop();
+
+  expect(actions).toHaveLength(1);
+  expect(actions[0].box!.x).toBeCloseTo(inputBox.x, 0);
+  expect(actions[0].box!.y).toBeCloseTo(inputBox.y, 0);
+
+  await context.close();
+});
+
+test('SC-041 onAction is not called after stop', async ({ browser, server }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(server.PREFIX + '/input/button.html');
+
+  const actions: unknown[] = [];
+  await page.screencast.start({ onAction: action => actions.push(action) });
+  await page.screencast.stop();
+  await page.locator('button').click();
+
+  expect(actions).toHaveLength(0);
+  await context.close();
+});
+
 type Pixel = { r: number, g: number, b: number, alpha: number };
 type PixelPredicate = (pixel: Pixel) => boolean;
 

@@ -8,7 +8,8 @@ Interface for capturing screencast frames from a page.
 - returns: <[Disposable]>
 
 Starts the screencast. When [`option: Screencast.start.path`] is provided, it saves video recording to the specified file.
-When [`option: Screencast.start.onFrame`] is provided, delivers JPEG-encoded frames to the callback. Both can be used together.
+When [`option: Screencast.start.onFrame`] is provided, delivers JPEG-encoded frames to the callback.
+When [`option: Screencast.start.onAction`] is provided, delivers each input action to the callback. All of them can be used together.
 
 **Usage**
 
@@ -48,6 +49,36 @@ Higher frame rates make animations and scrolling smoother at the cost of more CP
   - `viewportHeight` <[int]> Height of the page viewport at the time the frame was captured.
 
 Callback that receives JPEG-encoded frame data along with the page viewport size at the time of capture.
+
+### option: Screencast.start.onAction
+* since: v1.66
+- `onAction` "ScreencastAction" <[function]\([Object]\)>
+  - `title` <[string]> Title of the action, the same text that [`method: Screencast.showActions`] renders, for example `Click getByRole('button', { name: 'Save' })`.
+  - `timestamp` <[float]> The time just before the input was sent to the page, in milliseconds since the Unix epoch. Uses the same clock as the `timestamp` of the frames from [`option: Screencast.start.onFrame`].
+  - `point` ?<[Object]> Where pointer input lands, in CSS pixels relative to the main frame viewport. Not set for actions without a pointer, such as [`method: Locator.fill`].
+    - `x` <[float]>
+    - `y` <[float]>
+  - `box` ?<[Object]> Bounds of the target element, in CSS pixels relative to the main frame viewport. Not set for actions without a target element, such as [`method: Mouse.click`].
+    - `x` <[float]>
+    - `y` <[float]>
+    - `width` <[float]>
+    - `height` <[float]>
+
+Callback that receives each input action just before it is sent to the page. It gives the same information that [`method: Screencast.showActions`] draws, as data, so that a tool which keeps the frames can mark the actions later.
+
+**Usage**
+
+```js
+const actions = [];
+await page.screencast.start({
+  onFrame: frame => frames.push(frame),
+  onAction: action => actions.push(action),
+});
+await page.getByRole('button', { name: 'Save' }).click();
+await page.screencast.stop();
+// Find the first frame at or after the action to mark action.point on it.
+const frame = frames.find(f => f.timestamp >= actions[0].timestamp);
+```
 
 ### option: Screencast.start.path
 * since: v1.59

@@ -49,7 +49,7 @@ import type { ConsoleMessage } from '../console';
 import type * as channels from '../channels';
 import type { Progress } from '../progress';
 import type { URLMatch } from '@isomorphic/urlMatch';
-import type { ScreencastFrame } from '../types';
+import type { ScreencastAction, ScreencastFrame } from '../types';
 import type { ScreencastClient } from '../screencast';
 
 export class PageDispatcher extends Dispatcher<Page, channels.PageChannel, BrowserContextDispatcher> implements channels.PageChannel {
@@ -398,15 +398,16 @@ export class PageDispatcher extends Dispatcher<Page, channels.PageChannel, Brows
     if (params.fps !== undefined && params.fps <= 0)
       throw new Error(`"fps" must be a positive number, got ${params.fps}`);
 
-    if (params.sendFrames) {
+    if (params.sendFrames || params.sendActions) {
       this._screencastClient = {
-        onFrame: async (frame: ScreencastFrame) => {
+        onFrame: params.sendFrames ? async (frame: ScreencastFrame) => {
           const frameId = ++this._screencastFrameId;
           const promise = new ManualPromise<void>();
           this._screencastFrameAcks.set(frameId, promise);
           this._dispatchEvent('screencastFrame', { frameId, data: frame.buffer, timestamp: frame.frameSwapWallTime, viewportWidth: frame.viewportWidth, viewportHeight: frame.viewportHeight });
           await promise;
-        },
+        } : () => {},
+        onAction: params.sendActions ? (action: ScreencastAction) => this._dispatchEvent('screencastAction', action) : undefined,
         gracefulClose: () => this._clearScreencastFrameAcks(),
         dispose: () => this._clearScreencastFrameAcks(),
         size: params.size,

@@ -2462,6 +2462,13 @@ scheme.PageScreencastFrameEvent = tObject({
   viewportWidth: tInt,
   viewportHeight: tInt,
 });
+scheme.PageScreencastActionEvent = tObject({
+  title: tString,
+  timestamp: tFloat,
+}, {
+  point: tType('Point'),
+  box: tType('Rect'),
+});
 scheme.PageWebSocketRouteEvent = tObject({
   webSocketRoute: tChannel(['WebSocketRoute']),
 });
@@ -2830,6 +2837,7 @@ scheme.PageScreencastStartParams = tObject({}, {
   quality: tInt,
   fps: tInt,
   sendFrames: tBoolean,
+  sendActions: tBoolean,
   record: tBoolean,
 });
 scheme.PageScreencastStartResult = tObject({}, {

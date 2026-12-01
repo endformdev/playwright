@@ -23,11 +23,14 @@ import type * as api from '../../types/types';
 import type { ApiCallOptions } from './channelOwner';
 import type { Page } from './page';
 
+type ScreencastAction = { title: string, timestamp: number, point?: { x: number, y: number }, box?: { x: number, y: number, width: number, height: number } };
+
 export class Screencast implements api.Screencast {
   private _page: Page;
   private _started = false;
   private _savePath: string | undefined;
   private _onFrame: ((frame: { data: Buffer, timestamp: number, viewportWidth: number, viewportHeight: number }) => Promise<any>) | null = null;
+  private _onAction: ((action: ScreencastAction) => void) | null = null;
   private _artifact: Artifact | undefined;
 
   constructor(page: Page) {
@@ -39,23 +42,27 @@ export class Screencast implements api.Screencast {
         await this._page._channel.screencastFrameAck({ frameId }, kNoTimeout).catch(() => {});
       }
     });
+    this._page._channel.on('screencastAction', action => this._onAction?.(action));
   }
 
   async _wrapApiCall<R>(func: () => Promise<R>, options?: ApiCallOptions): Promise<R> {
     return await this._page._wrapApiCall(func, options);
   }
 
-  async start(options: { onFrame?: (frame: { data: Buffer, timestamp: number, viewportWidth: number, viewportHeight: number }) => Promise<any>|any, path?: string, size?: { width: number, height: number }, quality?: number, fps?: number } = {}): Promise<DisposableStub> {
+  async start(options: { onFrame?: (frame: { data: Buffer, timestamp: number, viewportWidth: number, viewportHeight: number }) => Promise<any>|any, onAction?: (action: ScreencastAction) => void, path?: string, size?: { width: number, height: number }, quality?: number, fps?: number } = {}): Promise<DisposableStub> {
     if (this._started)
       throw new Error('Screencast is already started');
     this._started = true;
     if (options.onFrame)
       this._onFrame = options.onFrame;
+    if (options.onAction)
+      this._onAction = options.onAction;
     const result = await this._page._channel.screencastStart({
       size: options.size,
       quality: options.quality,
       fps: options.fps,
       sendFrames: !!options.onFrame,
+      sendActions: !!options.onAction,
       record: !!options.path,
     }, kNoTimeout);
     if (result.artifact) {
@@ -69,6 +76,7 @@ export class Screencast implements api.Screencast {
   async stop(): Promise<void> {
     this._started = false;
     this._onFrame = null;
+    this._onAction = null;
     await this._page._channel.screencastStop({}, kNoTimeout);
     if (this._savePath)
       await this._artifact?.saveAs(this._savePath);
